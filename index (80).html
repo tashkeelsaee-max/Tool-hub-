@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ToolHub - All-in-one business tools</title>
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--text:#171a2b;--muted:#666d85;--line:#dfe2ec;--brand:#4f46e5}
+.dark{--bg:#0f111a;--card:#191c29;--text:#eceefa;--muted:#9aa0b8;--line:#2c3042;--brand:#8b85ff}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header a{font-weight:700;font-size:20px;color:var(--brand);text-decoration:none;margin-right:auto}
+main{max-width:960px;margin:0 auto;padding:20px 16px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;max-width:100%}
+textarea{width:100%;min-height:150px}
+button{cursor:pointer;background:var(--brand);border-color:var(--brand);color:#fff}
+button.alt{background:var(--card);color:var(--text);border-color:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+a.card{text-decoration:none;color:inherit}a.card:hover{border-color:var(--brand)}
+small,.muted{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}
+.out{font-size:22px;font-weight:700;margin:14px 0;white-space:pre-wrap;word-break:break-word}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}
+@media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <a href="#">ToolHub</a>
+  <button class="alt" id="backup">Backup</button>
+  <label class="alt"><input type="file" id="restore" accept=".json" hidden><span style="cursor:pointer">Restore</span></label>
+  <button class="alt" id="theme">Dark / Light</button>
+</header>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={
+  get(k,d){try{return JSON.parse(localStorage.getItem('th_'+k))??d}catch{return d}},
+  set(k,v){try{localStorage.setItem('th_'+k,JSON.stringify(v))}catch{alert('Data save nahi hua: browser storage band ya full hai.')}}
+};
+const money=n=>'Rs '+Number(n||0).toLocaleString('en-PK',{maximumFractionDigits:2});
+const num=id=>parseFloat($('#'+id).value)||0;
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const field=(id,label,type='number',val='')=>`<label>${label}<input id="${id}" type="${type}" value="${val}"></label>`;
+const select=(id,label,opts)=>`<label>${label}<select id="${id}">${opts.map(o=>`<option>${o}</option>`).join('')}</select></label>`;
+const live=(el,fn)=>{el.addEventListener('input',fn);fn()};
+
+/* List wale tools (khata, expense, stock, customers...) isi ek function se bante hain */
+function records(el,key,fields,summary){
+  el.innerHTML=`<form class="row">${fields.map(f=>f.options?select('f_'+f.k,f.l,f.options):
+    `<label>${f.l}<input id="f_${f.k}" type="${f.t||'text'}" ${f.t==='number'?'step="any"':''} value="${f.t==='date'?today():''}" ${f.opt?'':'required'}></label>`).join('')}
+    <button>Add</button></form><div class="out" id="sum"></div><input id="q" placeholder="Search..."><div class="scroll" id="list"></div>`;
+  const draw=()=>{
+    const all=store.get(key,[]),q=$('#q').value.toLowerCase();
+    $('#sum').textContent=summary?summary(all):'';
+    const rows=all.map((r,i)=>[r,i]).filter(([r])=>Object.values(r).join(' ').toLowerCase().includes(q)).reverse();
+    $('#list').innerHTML=rows.length?`<table><tr>${fields.map(f=>`<th>${f.l}</th>`).join('')}<th></th></tr>${rows.map(([r,i])=>
+      `<tr>${fields.map(f=>`<td>${esc(r[f.k]??'')}</td>`).join('')}<td><button type="button" class="alt" data-i="${i}">Delete</button></td></tr>`).join('')}</table>`:'<p class="muted">Abhi koi record nahi.</p>';
+  };
+  el.querySelector('form').onsubmit=e=>{
+    e.preventDefault();const a=store.get(key,[]);
+    a.push(Object.fromEntries(fields.map(f=>[f.k,$('#f_'+f.k).value])));
+    store.set(key,a);e.target.reset();draw();
+  };
+  $('#list').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined&&confirm('Delete karna hai?')){const a=store.get(key,[]);a.splice(+i,1);store.set(key,a);draw()}};
+  $('#q').oninput=draw;draw();
+}
+const total=(a,fn)=>a.reduce((s,r)=>s+fn(r),0);
+
+/* Naya tool add karna ho to is list mein ek entry daal dein */
+const TOOLS=[
+{id:'invoice',cat:'Business',name:'Invoice Maker',desc:'Bill banayein, PDF save karein',render(el){
+  el.innerHTML=`<div class="row">${field('shop','Aap ka business','text',esc(store.get('shop','')))}${field('cust','Customer','text')}${field('date','Date','date',today())}</div>
+  <div class="row noprint">${field('item','Item','text')}${field('qty','Qty','number',1)}${field('price','Price')}<button id="add">Add item</button></div>
+  <div class="scroll" id="list"></div><div class="row noprint"><button id="print">Print / PDF</button><button class="alt" id="clear">Naya bill</button></div>`;
+  let items=[];
+  const draw=()=>{$('#list').innerHTML=`<table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>${items.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.q}</td><td>${money(x.p)}</td><td>${money(x.q*x.p)}</td></tr>`).join('')}</table><div class="out">Grand total: ${money(total(items,x=>x.q*x.p))}</div>`};
+  $('#add').onclick=()=>{const n=$('#item').value.trim();if(!n||num('qty')<=0||num('price')<0)return alert('Item, qty aur price sahi likhein');items.push({n,q:num('qty'),p:num('price')});$('#item').value=$('#price').value='';draw()};
+  $('#shop').oninput=e=>store.set('shop',e.target.value);
+  $('#print').onclick=()=>print();$('#clear').onclick=()=>{items=[];$('#cust').value='';draw()};draw();
+}},
+{id:'khata',cat:'Business',name:'Udhaar Khata',desc:'Kis se lena, kis ko dena',render:el=>records(el,'khata',
+  [{k:'date',l:'Date',t:'date'},{k:'name',l:'Naam'},{k:'type',l:'Type',options:['Udhaar diya','Paisay mile']},{k:'amt',l:'Raqam',t:'number'}],
+  a=>'Kul baqaya lena: '+money(total(a,r=>(r.type==='Udhaar diya'?1:-1)*r.amt)))},
+{id:'stock',cat:'Business',name:'Stock / Inventory',desc:'Maal ka hisaab',render:el=>records(el,'stock',
+  [{k:'item',l:'Item'},{k:'qty',l:'Qty',t:'number'},{k:'cost',l:'Cost per unit',t:'number'}],a=>'Stock ki value: '+money(total(a,r=>r.qty*r.cost)))},
+{id:'sales',cat:'Business',name:'Sales Register',desc:'Rozana ki bikri',render:el=>records(el,'sales',
+  [{k:'date',l:'Date',t:'date'},{k:'item',l:'Item'},{k:'amt',l:'Raqam',t:'number'}],
+  a=>'Aaj: '+money(total(a.filter(r=>r.date===today()),r=>+r.amt))+'  |  Kul: '+money(total(a,r=>+r.amt)))},
+{id:'expense',cat:'Business',name:'Expense Tracker',desc:'Kharchay record karein',render:el=>records(el,'expense',
+  [{k:'date',l:'Date',t:'date'},{k:'what',l:'Kharcha'},{k:'amt',l:'Raqam',t:'number'}],a=>'Kul kharcha: '+money(total(a,r=>+r.amt)))},
+{id:'crm',cat:'Business',name:'Customers',desc:'Customer list aur phone',render:el=>records(el,'crm',
+  [{k:'name',l:'Naam'},{k:'phone',l:'Phone',t:'tel'},{k:'note',l:'Note',opt:1}],a=>a.length+' customers')},
+{id:'appt',cat:'Business',name:'Appointments',desc:'Booking ka record',render:el=>records(el,'appt',
+  [{k:'date',l:'Date',t:'date'},{k:'time',l:'Time',t:'time'},{k:'name',l:'Naam'}],a=>a.length+' bookings')},
+{id:'whatsapp',cat:'Business',name:'WhatsApp Link',desc:'Number save kiye baghair message',render(el){
+  el.innerHTML=`<div class="row">${field('ph','Number (country code ke saath, 92...)','tel','92')}</div><textarea id="msg" placeholder="Message"></textarea><p><a id="go" target="_blank" rel="noopener">WhatsApp kholein</a></p><div class="muted" id="url" style="word-break:break-all"></div>`;
+  live(el,()=>{const u=`https://wa.me/${$('#ph').value.replace(/\D/g,'')}?text=${encodeURIComponent($('#msg').value)}`;$('#go').href=u;$('#url').textContent=u});
+}},
+{id:'profit',cat:'Calculators',name:'Profit & Margin',desc:'Munafa aur margin',render(el){
+  el.innerHTML=`<div class="row">${field('c','Cost')}${field('s','Sale price')}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const p=num('s')-num('c');$('#o').textContent=`Munafa: ${money(p)}\nMargin: ${num('s')?(p/num('s')*100).toFixed(1):0}%\nMarkup: ${num('c')?(p/num('c')*100).toFixed(1):0}%`});
+}},
+{id:'discount',cat:'Calculators',name:'Discount',desc:'Sale ke baad qeemat',render(el){
+  el.innerHTML=`<div class="row">${field('p','Price')}${field('d','Discount %')}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const s=num('p')*num('d')/100;$('#o').textContent=`Final: ${money(num('p')-s)}\nBachat: ${money(s)}`});
+}},
+{id:'emi',cat:'Calculators',name:'Loan / Installment',desc:'Mahana qist',render(el){
+  el.innerHTML=`<div class="row">${field('p','Raqam')}${field('r','Saalana rate %')}${field('n','Mahinay','number',12)}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const p=num('p'),r=num('r')/1200,n=num('n');if(n<=0)return $('#o').textContent='Mahinay likhein';const m=r?p*r/(1-Math.pow(1+r,-n)):p/n;$('#o').textContent=`Mahana qist: ${money(m)}\nKul adaigi: ${money(m*n)}`});
+}},
+{id:'calc',cat:'Calculators',name:'Calculator',desc:'+ - * / ( )',render(el){
+  el.innerHTML=`<div class="row">${field('e','Hisaab likhein','text')}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const e=$('#e').value;let r='';if(e&&/^[\d+\-*/(). ]+$/.test(e)&&!e.includes('**')&&!e.includes('//')){try{r=Function('return '+e)()}catch{r='...'}}$('#o').textContent=r});
+}},
+{id:'units',cat:'Calculators',name:'Unit Converter',desc:'Length aur weight',render(el){
+  const U={'meter':['L',1],'kilometer':['L',1000],'foot':['L',.3048],'inch':['L',.0254],'mile':['L',1609.344],'kilogram':['W',1],'gram':['W',.001],'pound':['W',.45359237],'maund (40 kg)':['W',40]};
+  el.innerHTML=`<div class="row">${field('v','Value','number',1)}${select('a','From',Object.keys(U))}${select('b','To',Object.keys(U))}</div><div class="out" id="o"></div>`;
+  $('#b').value='foot';
+  live(el,()=>{const a=U[$('#a').value],b=U[$('#b').value];$('#o').textContent=a[0]===b[0]?+(num('v')*a[1]/b[1]).toFixed(6):'Length aur weight aapas mein convert nahi hote'});
+}},
+{id:'age',cat:'Calculators',name:'Age Calculator',desc:'Saal, mahinay, din',render(el){
+  el.innerHTML=`<div class="row">${field('d','Date of birth','date')}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const v=$('#d').value;if(!v||v>today())return $('#o').textContent='';const[by,bm,bd]=v.split('-').map(Number),[y,m,d]=today().split('-').map(Number);let Y=y-by,M=m-bm,D=d-bd;if(D<0){M--;D+=new Date(y,m-1,0).getDate();if(D<0)D=d}if(M<0){Y--;M+=12}$('#o').textContent=`${Y} saal, ${M} mahinay, ${D} din`});
+}},
+{id:'todo',cat:'Productivity',name:'To-Do',desc:'Kaam ki list',render:el=>records(el,'todo',
+  [{k:'task',l:'Kaam'},{k:'due',l:'Date',t:'date'}],a=>a.length+' kaam baqi')},
+{id:'notes',cat:'Productivity',name:'Notes',desc:'Auto-save notes',render(el){
+  el.innerHTML='<textarea id="n" style="min-height:320px" placeholder="Yahan likhein..."></textarea>';
+  $('#n').value=store.get('notes','');$('#n').oninput=e=>store.set('notes',e.target.value);
+}},
+{id:'words',cat:'Text',name:'Word Counter',desc:'Words aur characters',render(el){
+  el.innerHTML='<textarea id="t"></textarea><div class="out" id="o"></div>';
+  live(el,()=>{const t=$('#t').value;$('#o').textContent=`Words: ${(t.trim().match(/\S+/g)||[]).length}\nCharacters: ${t.length}`});
+}},
+{id:'case',cat:'Text',name:'Case Converter',desc:'UPPER, lower, Title',render(el){
+  el.innerHTML='<textarea id="t"></textarea><div class="row"><button data-m="u">UPPER</button><button data-m="l">lower</button><button data-m="t">Title Case</button></div>';
+  el.onclick=e=>{const m=e.target.dataset.m;if(!m)return;const t=$('#t').value;$('#t').value=m==='u'?t.toUpperCase():m==='l'?t.toLowerCase():t.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())};
+}},
+{id:'password',cat:'Utilities',name:'Password Generator',desc:'Mazboot password',render(el){
+  el.innerHTML=`<div class="row">${field('len','Length','number',16)}<button id="g">Generate</button></div><div class="out" id="o"></div>`;
+  const C='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?';
+  $('#g').onclick=()=>{const n=Math.min(64,Math.max(8,num('len'))),lim=Math.floor(4294967296/C.length)*C.length,b=new Uint32Array(1);let s='';while(s.length<n){crypto.getRandomValues(b);if(b[0]<lim)s+=C[b[0]%C.length]}$('#o').textContent=s};$('#g').click();
+}},
+{id:'image',cat:'Utilities',name:'Image Compressor',desc:'Photo ka size kam karein',render(el){
+  el.innerHTML=`<div class="row"><input type="file" id="f" accept="image/*">${field('w','Max width','number',1200)}${field('q','Quality (1-100)','number',75)}</div><div id="o" class="muted">Image aap ke device se bahar nahi jati.</div>`;
+  let url;
+  const run=()=>{const f=$('#f').files[0];if(!f)return;const img=new Image(),src=URL.createObjectURL(f);img.onload=()=>{const k=Math.min(1,(num('w')||img.width)/img.width),c=document.createElement('canvas');c.width=Math.max(1,img.width*k);c.height=Math.max(1,img.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(src);c.toBlob(b=>{if(!$('#o'))return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('#o').innerHTML=`<p>${(f.size/1024).toFixed(0)} KB → ${(b.size/1024).toFixed(0)} KB</p><a href="${url}" download="compressed.jpg">Download</a>`},'image/jpeg',Math.min(100,Math.max(1,num('q')))/100)};img.onerror=()=>$('#o').textContent='Ye image nahi khul saki';img.src=src};
+  el.onchange=run;
+}},
+];
+
+function route(){
+  const t=TOOLS.find(t=>t.id===location.hash.slice(1)),app=$('#app');
+  app.innerHTML='';
+  if(t){
+    app.innerHTML=`<p class="noprint"><a href="#">← Sab tools</a></p><div class="card"><h2 class="noprint">${t.name}</h2><div id="body"></div></div>`;
+    t.render($('#body'));return;
+  }
+  app.innerHTML=`<h1>Aap ke saare tools, ek jagah</h1><p class="muted">${TOOLS.length} free tools. Data sirf aap ke browser mein rehta hai.</p><input id="find" placeholder="Tool dhoondein..." style="width:100%"><div id="home"></div>`;
+  live($('#find'),()=>{
+    const q=$('#find').value.toLowerCase(),list=TOOLS.filter(t=>(t.name+t.desc+t.cat).toLowerCase().includes(q));
+    $('#home').innerHTML=[...new Set(list.map(t=>t.cat))].map(c=>`<h3>${c}</h3><div class="grid">${list.filter(t=>t.cat===c).map(t=>`<a class="card" href="#${t.id}"><b>${t.name}</b><br><small>${t.desc}</small></a>`).join('')}</div>`).join('')||'<p>Koi tool nahi mila.</p>';
+  });
+}
+$('#theme').onclick=()=>store.set('dark',document.body.classList.toggle('dark'));
+if(store.get('dark',false))document.body.classList.add('dark');
+$('#backup').onclick=()=>{
+  const d={};try{Object.keys(localStorage).filter(k=>k.startsWith('th_')).forEach(k=>d[k]=localStorage.getItem(k))}catch{}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='toolhub-backup.json';a.click();
+};
+$('#restore').onchange=async e=>{
+  try{const d=JSON.parse(await e.target.files[0].text());if(!confirm('Mojooda data replace ho sakta hai. Jari rakhein?'))return;
+    Object.entries(d).forEach(([k,v])=>{if(k.startsWith('th_'))localStorage.setItem(k,v)});location.reload()}
+  catch{alert('Backup file sahi nahi hai')}
+};
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
