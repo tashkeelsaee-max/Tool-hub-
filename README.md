@@ -1,16 +1,20 @@
 # ToolHub
 
-All-in-one business tools. Sirf ek `index.html`: koi install ya server nahi chahiye.
+All-in-one business tools in a single `index.html`. No installation or server needed.
 
-## GitHub par live karna (free)
-1. github.com par **New repository** banayein, naam `toolhub`, **Public** rakhein.
-2. **Add file > Upload files** se `index.html` aur `README.md` upload karke **Commit** karein.
-3. **Settings > Pages** mein Source: **Deploy from a branch**, Branch: **main**, folder **/(root)**, phir **Save**.
-4. Kuch minute baad site `https://AAPKA-USERNAME.github.io/toolhub/` par khulegi.
+## Publish on GitHub Pages
+1. Create a new **Public** repository named `toolhub`.
+2. **Add file > Upload files**: upload `index.html` and `README.md`, then **Commit**.
+3. **Settings > Pages**: Source **Deploy from a branch**, Branch **main**, folder **/(root)**, **Save**.
+4. After a few minutes the site is at `https://YOUR-USERNAME.github.io/toolhub/`.
 
-## Naya tool add karna
-`index.html` mein `TOOLS` list mein ek nayi entry daalein (id, cat, name, desc, render).
+## Set up subscriptions
+Find `CONFIG` in `index.html` and enter your WhatsApp number and payment details.
+Plans are $18 per month and $199 per year. Payment is manual and the tools are not locked.
 
-## Abhi kya nahi hai
-Login, online database aur payment. Data har user ke apne browser mein save hota hai,
-is liye **Backup** button se copy rakhein.
+## Add a tool
+Add an entry to the `TOOLS` list (id, cat, name, desc, render) and an icon to `ICONS`.
+
+## Not included yet
+Login, online database and automatic payments. Data is saved in each user's browser,
+so use **Backup** to keep a copy.
