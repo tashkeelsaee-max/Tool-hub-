@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ToolHub - All-in-one business tools</title>
+<style>
+:root{--bg:#0b0b0f;--card:#15151c;--text:#f4efe3;--muted:#a79f8d;--line:#35301f;--brand:#d9b45b;--ink:#171204}
+.light{--bg:#f8f4ea;--card:#fffdf8;--text:#1d1a12;--muted:#6f6754;--line:#e6dcc0;--brand:#8a6a14;--ink:#fff}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header a.logo{font-weight:700;font-size:20px;color:var(--brand);text-decoration:none;margin-right:auto}
+main{max-width:960px;margin:0 auto;padding:20px 16px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;max-width:100%}
+textarea{width:100%;min-height:150px}
+button{cursor:pointer;background:var(--brand);border-color:var(--brand);color:#fff}
+button.alt{background:var(--card);color:var(--text);border-color:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+a.card{text-decoration:none;color:inherit}a.card:hover{border-color:var(--brand)}
+small,.muted{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}
+.out{font-size:22px;font-weight:700;margin:14px 0;white-space:pre-wrap;word-break:break-word}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}
+@media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0}}
+body{background:radial-gradient(1100px 500px at 50% -150px,color-mix(in srgb,var(--brand) 18%,transparent),transparent),var(--bg);min-height:100vh}
+header{background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(12px);position:sticky;top:0;z-index:5}
+h1,h2,h3,header a.logo,.price{font-family:Georgia,'Times New Roman',serif;letter-spacing:.3px}
+h1{font-size:clamp(30px,6vw,46px);text-align:center;margin:28px 0 8px;background:linear-gradient(100deg,#9c7a2b,#e9cd7d,#9c7a2b,#e9cd7d);background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+h3{color:var(--brand);margin-top:30px}
+.center{text-align:center}
+button,.btn{position:relative;overflow:hidden;display:inline-block;border-radius:30px;padding:9px 18px;background:linear-gradient(135deg,#f0d78c,#c69a3c);border:1px solid #c69a3c;color:#171204;font-weight:600;text-decoration:none;cursor:pointer;transition:transform .25s,box-shadow .25s}
+button:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(201,160,66,.35)}
+button:active,.btn:active,a.card:active{transform:scale(.96)}
+input,select,textarea{transition:border-color .25s,box-shadow .25s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px rgba(217,180,91,.22)}
+.card{border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+a.card{position:relative;overflow:hidden;transition:transform .3s,box-shadow .3s,border-color .3s;animation:rise .5s both}
+a.card:hover{transform:translateY(-6px);box-shadow:0 16px 36px rgba(201,160,66,.22)}
+a.card b{font-size:17px}.ico{display:block;font-size:28px;margin-bottom:6px;transition:transform .35s}a.card:hover .ico{transform:scale(1.2) rotate(-6deg)}
+.page{animation:rise .45s both}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,226,150,.55);transform:scale(0);animation:ripple .6s ease-out forwards;pointer-events:none}
+.plans{max-width:720px;margin:auto}.plan{text-align:center}.plan.best{border-color:var(--brand)}.price{font-size:34px;color:var(--brand)}
+.tools{columns:2 160px;padding-left:18px;text-align:left;font-size:14px}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes ripple{to{transform:scale(2.6);opacity:0}}
+@keyframes shine{to{background-position:300%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.page{animation:none}body{min-height:0}.card{box-shadow:none}}
+@media (max-width:600px){header{gap:6px;padding:10px}header a.logo{flex:1 0 100%}header button,header .btn{font-size:13px;padding:7px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#">♛ ToolHub</a>
+  <a class="btn" href="#subscribe">Subscribe</a>
+  <button class="alt" id="backup">Backup</button>
+  <label class="alt"><input type="file" id="restore" accept=".json" hidden><span style="cursor:pointer">Restore</span></label>
+  <button class="alt" id="theme">Dark / Light</button>
+</header>
+<main id="app"></main>
+<script>
+/* ===== EDIT YOUR SETTINGS HERE ===== */
+const CONFIG={
+  whatsapp:'',          // your number with country code, e.g. '923001234567'
+  payment:'',           // e.g. 'Payoneer: you@example.com'
+  monthly:18,           // USD per month
+  yearly:199            // USD per year
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={
+  get(k,d){try{return JSON.parse(localStorage.getItem('th_'+k))??d}catch{return d}},
+  set(k,v){try{localStorage.setItem('th_'+k,JSON.stringify(v))}catch{alert('Could not save: browser storage is off or full.')}}
+};
+const money=n=>'$'+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const num=id=>parseFloat($('#'+id).value)||0;
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const field=(id,label,type='number',val='')=>`<label>${label}<input id="${id}" type="${type}" value="${val}"></label>`;
+const select=(id,label,opts)=>`<label>${label}<select id="${id}">${opts.map(o=>`<option>${o}</option>`).join('')}</select></label>`;
+const live=(el,fn)=>{el.addEventListener('input',fn);fn()};
+
+/* All list-based tools (ledger, expenses, stock, customers...) use this function */
+function records(el,key,fields,summary){
+  el.innerHTML=`<form class="row">${fields.map(f=>f.options?select('f_'+f.k,f.l,f.options):
+    `<label>${f.l}<input id="f_${f.k}" type="${f.t||'text'}" ${f.t==='number'?'step="any"':''} value="${f.t==='date'?today():''}" ${f.opt?'':'required'}></label>`).join('')}
+    <button>Add</button></form><div class="out" id="sum"></div><input id="q" placeholder="Search..."><div class="scroll" id="list"></div>`;
+  const draw=()=>{
+    const all=store.get(key,[]),q=$('#q').value.toLowerCase();
+    $('#sum').textContent=summary?summary(all):'';
+    const rows=all.map((r,i)=>[r,i]).filter(([r])=>Object.values(r).join(' ').toLowerCase().includes(q)).reverse();
+    $('#list').innerHTML=rows.length?`<table><tr>${fields.map(f=>`<th>${f.l}</th>`).join('')}<th></th></tr>${rows.map(([r,i])=>
+      `<tr>${fields.map(f=>`<td>${esc(r[f.k]??'')}</td>`).join('')}<td><button type="button" class="alt" data-i="${i}">Delete</button></td></tr>`).join('')}</table>`:'<p class="muted">No records yet.</p>';
+  };
+  el.querySelector('form').onsubmit=e=>{
+    e.preventDefault();const a=store.get(key,[]);
+    a.push(Object.fromEntries(fields.map(f=>[f.k,$('#f_'+f.k).value])));
+    store.set(key,a);e.target.reset();draw();
+  };
+  $('#list').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined&&confirm('Delete this record?')){const a=store.get(key,[]);a.splice(+i,1);store.set(key,a);draw()}};
+  $('#q').oninput=draw;draw();
+}
+const total=(a,fn)=>a.reduce((s,r)=>s+fn(r),0);
+
+/* To add a tool, add an entry to this list */
+const TOOLS=[
+{id:'invoice',cat:'Business',name:'Invoice Maker',desc:'Create a bill, save as PDF',render(el){
+  el.innerHTML=`<div class="row">${field('shop','Your business','text',esc(store.get('shop','')))}${field('cust','Customer','text')}${field('date','Date','date',today())}</div>
+  <div class="row noprint">${field('item','Item','text')}${field('qty','Qty','number',1)}${field('price','Price')}<button id="add">Add item</button></div>
+  <div class="scroll" id="list"></div><div class="row noprint"><button id="print">Print / PDF</button><button class="alt" id="clear">New bill</button></div>`;
+  let items=[];
+  const draw=()=>{$('#list').innerHTML=`<table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>${items.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.q}</td><td>${money(x.p)}</td><td>${money(x.q*x.p)}</td></tr>`).join('')}</table><div class="out">Grand total: ${money(total(items,x=>x.q*x.p))}</div>`};
+  $('#add').onclick=()=>{const n=$('#item').value.trim();if(!n||num('qty')<=0||num('price')<0)return alert('Enter a valid item, quantity and price');items.push({n,q:num('qty'),p:num('price')});$('#item').value=$('#price').value='';draw()};
+  $('#shop').oninput=e=>store.set('shop',e.target.value);
+  $('#print').onclick=()=>print();$('#clear').onclick=()=>{items=[];$('#cust').value='';draw()};draw();
+}},
+{id:'khata',cat:'Business',name:'Credit Ledger',desc:'Who owes you money',render:el=>records(el,'khata',
+  [{k:'date',l:'Date',t:'date'},{k:'name',l:'Name'},{k:'type',l:'Type',options:['Credit given','Payment received']},{k:'amt',l:'Amount',t:'number'}],
+  a=>'Total receivable: '+money(total(a,r=>(['Credit given','Udhaar diya'].includes(r.type)?1:-1)*r.amt)))},
+{id:'stock',cat:'Business',name:'Stock / Inventory',desc:'Track your inventory',render:el=>records(el,'stock',
+  [{k:'item',l:'Item'},{k:'qty',l:'Qty',t:'number'},{k:'cost',l:'Cost per unit',t:'number'}],a=>'Stock value: '+money(total(a,r=>r.qty*r.cost)))},
+{id:'sales',cat:'Business',name:'Sales Register',desc:'Daily sales record',render:el=>records(el,'sales',
+  [{k:'date',l:'Date',t:'date'},{k:'item',l:'Item'},{k:'amt',l:'Amount',t:'number'}],
+  a=>'Today: '+money(total(a.filter(r=>r.date===today()),r=>+r.amt))+'  |  Total: '+money(total(a,r=>+r.amt)))},
+{id:'expense',cat:'Business',name:'Expense Tracker',desc:'Record your expenses',render:el=>records(el,'expense',
+  [{k:'date',l:'Date',t:'date'},{k:'what',l:'Expense'},{k:'amt',l:'Amount',t:'number'}],a=>'Total expenses: '+money(total(a,r=>+r.amt)))},
+{id:'crm',cat:'Business',name:'Customers',desc:'Customer list and phones',render:el=>records(el,'crm',
+  [{k:'name',l:'Name'},{k:'phone',l:'Phone',t:'tel'},{k:'note',l:'Note',opt:1}],a=>a.length+' customers')},
+{id:'appt',cat:'Business',name:'Appointments',desc:'Manage bookings',render:el=>records(el,'appt',
+  [{k:'date',l:'Date',t:'date'},{k:'time',l:'Time',t:'time'},{k:'name',l:'Name'}],a=>a.length+' bookings')},
+{id:'whatsapp',cat:'Business',name:'WhatsApp Link',desc:'Message without saving the number',render(el){
+  el.innerHTML=`<div class="row">${field('ph','Number (with country code)','tel','92')}</div><textarea id="msg" placeholder="Message"></textarea><p><a id="go" target="_blank" rel="noopener">Open WhatsApp</a></p><div class="muted" id="url" style="word-break:break-all"></div>`;
+  live(el,()=>{const u=`https://wa.me/${$('#ph').value.replace(/\D/g,'')}?text=${encodeURIComponent($('#msg').value)}`;$('#go').href=u;$('#url').textContent=u});
+}},
+{id:'profit',cat:'Calculators',name:'Profit & Margin',desc:'Profit and margin',render(el){
+  el.innerHTML=`<div class="row">${field('c','Cost')}${field('s','Sale price')}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const p=num('s')-num('c');$('#o').textContent=`Profit: ${money(p)}\nMargin: ${num('s')?(p/num('s')*100).toFixed(1):0}%\nMarkup: ${num('c')?(p/num('c')*100).toFixed(1):0}%`});
+}},
+{id:'discount',cat:'Calculators',name:'Discount',desc:'Price after discount',render(el){
+  el.innerHTML=`<div class="row">${field('p','Price')}${field('d','Discount %')}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const s=num('p')*num('d')/100;$('#o').textContent=`Final: ${money(num('p')-s)}\nYou save: ${money(s)}`});
+}},
+{id:'emi',cat:'Calculators',name:'Loan / Installment',desc:'Monthly payment',render(el){
+  el.innerHTML=`<div class="row">${field('p','Amount')}${field('r','Yearly rate %')}${field('n','Months','number',12)}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const p=num('p'),r=num('r')/1200,n=num('n');if(n<=0)return $('#o').textContent='Enter months';const m=r?p*r/(1-Math.pow(1+r,-n)):p/n;$('#o').textContent=`Monthly payment: ${money(m)}\nTotal repayment: ${money(m*n)}`});
+}},
+{id:'calc',cat:'Calculators',name:'Calculator',desc:'+ - * / ( )',render(el){
+  el.innerHTML=`<div class="row">${field('e','Enter a calculation','text')}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const e=$('#e').value;let r='';if(e&&/^[\d+\-*/(). ]+$/.test(e)&&!e.includes('**')&&!e.includes('//')){try{r=Function('return '+e)()}catch{r='...'}}$('#o').textContent=r});
+}},
+{id:'units',cat:'Calculators',name:'Unit Converter',desc:'Length and weight',render(el){
+  const U={'meter':['L',1],'kilometer':['L',1000],'foot':['L',.3048],'inch':['L',.0254],'mile':['L',1609.344],'kilogram':['W',1],'gram':['W',.001],'pound':['W',.45359237],'maund (40 kg)':['W',40]};
+  el.innerHTML=`<div class="row">${field('v','Value','number',1)}${select('a','From',Object.keys(U))}${select('b','To',Object.keys(U))}</div><div class="out" id="o"></div>`;
+  $('#b').value='foot';
+  live(el,()=>{const a=U[$('#a').value],b=U[$('#b').value];$('#o').textContent=a[0]===b[0]?+(num('v')*a[1]/b[1]).toFixed(6):'Length and weight cannot be converted into each other'});
+}},
+{id:'age',cat:'Calculators',name:'Age Calculator',desc:'Years, months, days',render(el){
+  el.innerHTML=`<div class="row">${field('d','Date of birth','date')}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const v=$('#d').value;if(!v||v>today())return $('#o').textContent='';const[by,bm,bd]=v.split('-').map(Number),[y,m,d]=today().split('-').map(Number);let Y=y-by,M=m-bm,D=d-bd;if(D<0){M--;D+=new Date(y,m-1,0).getDate();if(D<0)D=d}if(M<0){Y--;M+=12}$('#o').textContent=`${Y} years, ${M} months, ${D} days`});
+}},
+{id:'todo',cat:'Productivity',name:'To-Do',desc:'Your task list',render:el=>records(el,'todo',
+  [{k:'task',l:'Task'},{k:'due',l:'Date',t:'date'}],a=>a.length+' tasks left')},
+{id:'notes',cat:'Productivity',name:'Notes',desc:'Auto-save notes',render(el){
+  el.innerHTML='<textarea id="n" style="min-height:320px" placeholder="Write here..."></textarea>';
+  $('#n').value=store.get('notes','');$('#n').oninput=e=>store.set('notes',e.target.value);
+}},
+{id:'words',cat:'Text',name:'Word Counter',desc:'Words and characters',render(el){
+  el.innerHTML='<textarea id="t"></textarea><div class="out" id="o"></div>';
+  live(el,()=>{const t=$('#t').value;$('#o').textContent=`Words: ${(t.trim().match(/\S+/g)||[]).length}\nCharacters: ${t.length}`});
+}},
+{id:'case',cat:'Text',name:'Case Converter',desc:'UPPER, lower, Title',render(el){
+  el.innerHTML='<textarea id="t"></textarea><div class="row"><button data-m="u">UPPER</button><button data-m="l">lower</button><button data-m="t">Title Case</button></div>';
+  el.onclick=e=>{const m=e.target.dataset.m;if(!m)return;const t=$('#t').value;$('#t').value=m==='u'?t.toUpperCase():m==='l'?t.toLowerCase():t.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())};
+}},
+{id:'password',cat:'Utilities',name:'Password Generator',desc:'Strong passwords',render(el){
+  el.innerHTML=`<div class="row">${field('len','Length','number',16)}<button id="g">Generate</button></div><div class="out" id="o"></div>`;
+  const C='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?';
+  $('#g').onclick=()=>{const n=Math.min(64,Math.max(8,num('len'))),lim=Math.floor(4294967296/C.length)*C.length,b=new Uint32Array(1);let s='';while(s.length<n){crypto.getRandomValues(b);if(b[0]<lim)s+=C[b[0]%C.length]}$('#o').textContent=s};$('#g').click();
+}},
+{id:'image',cat:'Utilities',name:'Image Compressor',desc:'Reduce photo size',render(el){
+  el.innerHTML=`<div class="row"><input type="file" id="f" accept="image/*">${field('w','Max width','number',1200)}${field('q','Quality (1-100)','number',75)}</div><div id="o" class="muted">Your image never leaves your device.</div>`;
+  let url;
+  const run=()=>{const f=$('#f').files[0];if(!f)return;const img=new Image(),src=URL.createObjectURL(f);img.onload=()=>{const k=Math.min(1,(num('w')||img.width)/img.width),c=document.createElement('canvas');c.width=Math.max(1,img.width*k);c.height=Math.max(1,img.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(src);c.toBlob(b=>{if(!$('#o'))return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('#o').innerHTML=`<p>${(f.size/1024).toFixed(0)} KB → ${(b.size/1024).toFixed(0)} KB</p><a href="${url}" download="compressed.jpg">Download</a>`},'image/jpeg',Math.min(100,Math.max(1,num('q')))/100)};img.onerror=()=>$('#o').textContent='Could not open this image';img.src=src};
+  el.onchange=run;
+}},
+{id:'quote',cat:'Business',name:'Quotation Maker',desc:'Price quote as PDF',render(el){
+  el.innerHTML=`<div class="row">${field('to','Customer','text')}${field('date','Date','date',today())}</div><textarea id="t" placeholder="One per line: item, qty, price"></textarea><div class="scroll" id="o"></div><button class="noprint" id="p">Print / PDF</button>`;
+  live(el,()=>{const r=$('#t').value.split('\n').map(l=>l.split(',')).filter(a=>a.length>=3).map(a=>({n:a.slice(0,-2).join(','),q:+a.at(-2)||0,p:+a.at(-1)||0}));$('#o').innerHTML=`<table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>${r.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.q}</td><td>${money(x.p)}</td><td>${money(x.q*x.p)}</td></tr>`).join('')}</table><div class="out">Total: ${money(total(r,x=>x.q*x.p))}</div>`});
+  $('#p').onclick=()=>print();
+}},
+{id:'salary',cat:'Business',name:'Salary Slip',desc:'Employee salary slips',render(el){
+  el.innerHTML=`<div class="row">${field('n','Name','text')}${field('m','Month','month',today().slice(0,7))}${field('b','Basic')}${field('a','Allowance')}${field('d','Deductions')}</div><div class="out" id="o"></div><button class="noprint" id="p">Print / PDF</button>`;
+  live(el,()=>$('#o').textContent=`Salary Slip: ${$('#m').value}\n${$('#n').value}\nNet salary: ${money(num('b')+num('a')-num('d'))}`);$('#p').onclick=()=>print();
+}},
+{id:'attendance',cat:'Business',name:'Attendance',desc:'Staff or student attendance',render:el=>records(el,'attendance',[{k:'date',l:'Date',t:'date'},{k:'name',l:'Name'},{k:'st',l:'Status',options:['Present','Absent','Leave']}],a=>'Present today: '+a.filter(r=>r.date===today()&&r.st==='Present').length)},
+{id:'fees',cat:'Business',name:'Fee Register',desc:'Academy and tuition fees',render:el=>records(el,'fees',[{k:'date',l:'Date',t:'date'},{k:'name',l:'Student'},{k:'amt',l:'Fee',t:'number'}],a=>'Total collected: '+money(total(a,r=>+r.amt)))},
+{id:'suppliers',cat:'Business',name:'Suppliers',desc:'Suppliers and balances',render:el=>records(el,'suppliers',[{k:'name',l:'Name'},{k:'phone',l:'Phone',t:'tel'},{k:'due',l:'Amount owed',t:'number'}],a=>'Total payable: '+money(total(a,r=>+r.due)))},
+{id:'tax',cat:'Calculators',name:'Sales Tax / GST',desc:'Add or extract tax',render(el){
+  el.innerHTML=`<div class="row">${field('p','Amount')}${field('r','Tax %','number',18)}${select('m','Type',['Add tax','Tax included'])}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const p=num('p'),r=num('r')/100,base=$('#m').selectedIndex?p/(1+r):p;$('#o').textContent=`Net: ${money(base)}\nTax: ${money(base*r)}\nTotal: ${money(base*(1+r))}`});
+}},
+{id:'zakat',cat:'Calculators',name:'Zakat Calculator',desc:'Estimate 2.5% zakat',render(el){
+  el.innerHTML=`<p class="muted">Enter today's nisab value. For rulings, ask a scholar.</p><div class="row">${field('n','Nisab ($)')}${field('c','Cash / bank')}${field('g','Gold / silver value')}${field('b','Business goods')}${field('d','Debts you owe')}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const w=num('c')+num('g')+num('b')-num('d');$('#o').textContent=num('n')<=0?'Enter the nisab':w>=num('n')?`Zakat: ${money(w*.025)}`:'Amount is below nisab'});
+}},
+{id:'split',cat:'Calculators',name:'Bill Split',desc:'Split a bill with friends',render(el){
+  el.innerHTML=`<div class="row">${field('b','Bill')}${field('n','People','number',2)}${field('t','Tip %','number',0)}</div><div class="out" id="o"></div>`;
+  live(el,()=>$('#o').textContent='Each person: '+money(num('b')*(1+num('t')/100)/Math.max(1,Math.floor(num('n')))));
+}},
+{id:'percent',cat:'Calculators',name:'Percentage',desc:'Quick percentage',render(el){
+  el.innerHTML=`<div class="row">${field('a','Part')}${field('b','Whole')}</div><div class="out" id="o"></div>`;
+  live(el,()=>$('#o').textContent=num('b')?(num('a')/num('b')*100).toFixed(2)+'%':'');
+}},
+{id:'days',cat:'Calculators',name:'Date Difference',desc:'Days between two dates',render(el){
+  el.innerHTML=`<div class="row">${field('a','From','date',today())}${field('b','To','date',today())}</div><div class="out" id="o"></div>`;
+  live(el,()=>{const d=(new Date($('#b').value)-new Date($('#a').value))/864e5;$('#o').textContent=isNaN(d)?'':Math.abs(d)+' days'});
+}},
+{id:'pomodoro',cat:'Productivity',name:'Focus Timer',desc:'25-minute focus',render(el){
+  el.innerHTML=`<div class="row">${field('m','Minutes','number',25)}<button id="s">Start / Pause</button><button id="r">Reset</button></div><div class="out" id="o">25:00</div>`;
+  let left=1500,end=0,iv;const show=()=>$('#o').textContent=left?`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Time is up!';
+  const stop=()=>{clearInterval(iv);iv=0};
+  $('#s').onclick=()=>{if(iv)return stop();if(!left)left=Math.round(num('m')*60);end=Date.now()+left*1000;const o=$('#o');iv=setInterval(()=>{if(!o.isConnected)return stop();left=Math.max(0,Math.round((end-Date.now())/1000));show();if(!left)stop()},250)};
+  $('#r').onclick=$('#m').oninput=()=>{stop();left=Math.max(0,Math.round(num('m')*60));show()};
+}},
+{id:'picker',cat:'Utilities',name:'Lucky Draw',desc:'Pick a random name',render(el){
+  el.innerHTML='<textarea id="t" placeholder="One name per line"></textarea><div class="row"><button id="g">Draw</button></div><div class="out" id="o"></div>';
+  $('#g').onclick=()=>{const a=$('#t').value.split('\n').map(s=>s.trim()).filter(Boolean);$('#o').textContent=a.length?'🎉 '+a[Math.floor(Math.random()*a.length)]:'Enter names first'};
+}},
+{id:'color',cat:'Utilities',name:'Color Picker',desc:'HEX and RGB codes',render(el){
+  el.innerHTML='<input type="color" id="c" value="#d9b45b" style="width:120px;height:60px"><div class="out" id="o"></div>';
+  live(el,()=>{const v=$('#c').value,n=parseInt(v.slice(1),16);$('#o').textContent=`${v}\nrgb(${n>>16}, ${(n>>8)&255}, ${n&255})`});
+}},
+{id:'lines',cat:'Text',name:'Duplicate Remover',desc:'Remove repeated lines',render(el){
+  el.innerHTML='<textarea id="t"></textarea><div class="row"><button id="g">Clean</button></div>';
+  $('#g').onclick=()=>$('#t').value=[...new Set($('#t').value.split('\n').map(s=>s.trim()).filter(Boolean))].join('\n');
+}},
+{id:'json',cat:'Text',name:'JSON Formatter',desc:'Make JSON readable',render(el){
+  el.innerHTML='<textarea id="t"></textarea><div class="row"><button id="g">Format</button></div><div class="muted" id="o"></div>';
+  $('#g').onclick=()=>{try{$('#t').value=JSON.stringify(JSON.parse($('#t').value),null,2);$('#o').textContent='Valid JSON'}catch(e){$('#o').textContent=e.message}};
+}},
+];
+
+const ICONS={invoice:'🧾',khata:'📒',stock:'📦',sales:'💰',expense:'💸',crm:'👥',appt:'📅',whatsapp:'💬',profit:'📈',discount:'🏷️',emi:'🏦',calc:'🧮',units:'📏',age:'🎂',todo:'✅',notes:'📝',words:'🔤',case:'🔠',password:'🔐',image:'🖼️',quote:'📄',salary:'💼',attendance:'🙋',fees:'🎓',suppliers:'🚚',tax:'🏛️',zakat:'🌙',split:'🍽️',percent:'➗',days:'🗓️',pomodoro:'⏱️',picker:'🎁',color:'🎨',lines:'🧹',json:'🧩'};
+
+function subscribePage(app){
+  const plans=[['Monthly',CONFIG.monthly,'month'],['Yearly',CONFIG.yearly,'year']];
+  const save=CONFIG.monthly*12-CONFIG.yearly;
+  app.innerHTML=`<div class="page"><p><a href="#">← All tools</a></p><h1>Monthly Subscription</h1>
+  <div class="grid plans">${plans.map(([n,p,u],i)=>`<div class="card plan ${i?'best':''}"><h2>${n}</h2><div class="price">${money(p)}</div><small>per ${u}</small><p>All tools + WhatsApp support</p>${i&&save>0?`<b>Save ${money(save)} a year</b>`:''}</div>`).join('')}</div>
+  <div class="card plans" style="margin-top:16px"><h2>Subscription Form</h2><form id="sf">
+  <div class="row">${field('sn','Your name','text')}${field('sp','Phone','tel')}${field('sb','Business name','text')}${select('sl','Plan',plans.map(([n,p,u])=>`${n} - ${money(p)}/${u}`))}</div>
+  <b>Includes all ${TOOLS.length} tools:</b><ul class="tools">${TOOLS.map(t=>`<li>${t.name}</li>`).join('')}</ul>
+  ${CONFIG.payment?`<p>Payment: <b>${esc(CONFIG.payment)}</b></p>`:''}
+  <button>Send request on WhatsApp</button><p class="muted" id="sm"></p></form></div></div>`;
+  $('#sn').required=$('#sp').required=true;
+  $('#sf').onsubmit=e=>{e.preventDefault();
+    if(!CONFIG.whatsapp){$('#sm').textContent='Subscriptions are not open yet: no WhatsApp number is set.';return}
+    const text=`Subscription request\nName: ${$('#sn').value}\nPhone: ${$('#sp').value}\nBusiness: ${$('#sb').value}\nPlan: ${$('#sl').value}`;
+    open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`,'_blank','noopener');
+    $('#sm').textContent='Opening WhatsApp. Please send the message.';
+  };
+}
+
+
+function route(){
+  const t=TOOLS.find(t=>t.id===location.hash.slice(1)),app=$('#app');
+  app.innerHTML='';scrollTo(0,0);
+  if(location.hash==='#subscribe')return subscribePage(app);
+  if(t){
+    app.innerHTML=`<div class="page"><p class="noprint"><a href="#">← All tools</a></p><div class="card"><h2 class="noprint">${ICONS[t.id]} ${t.name}</h2><div id="body"></div></div></div>`;
+    t.render($('#body'));return;
+  }
+  app.innerHTML=`<div class="page"><h1>All your tools in one place</h1><p class="muted center">${TOOLS.length} premium tools. Your tool data stays in your browser.</p><p class="center"><a class="btn" href="#subscribe">♛ Monthly Subscription</a></p><input id="find" placeholder="Search tools..." style="width:100%"><div id="home"></div></div>`;
+  live($('#find'),()=>{
+    const q=$('#find').value.toLowerCase(),list=TOOLS.filter(t=>(t.name+t.desc+t.cat).toLowerCase().includes(q));
+    $('#home').innerHTML=[...new Set(list.map(t=>t.cat))].map(c=>`<h3>${c}</h3><div class="grid">${list.filter(t=>t.cat===c).map((t,i)=>`<a class="card" href="#${t.id}" style="animation-delay:${i*40}ms"><span class="ico">${ICONS[t.id]}</span><b>${t.name}</b><br><small>${t.desc}</small></a>`).join('')}</div>`).join('')||'<p>No tools found.</p>';
+  });
+}
+$('#theme').onclick=()=>store.set('light',document.body.classList.toggle('light'));
+if(store.get('light',false))document.body.classList.add('light');
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button,.btn,a.card');if(!b)return;
+  const r=b.getBoundingClientRect(),s=document.createElement('span'),d=Math.max(r.width,r.height);
+  s.className='ripple';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+  b.appendChild(s);setTimeout(()=>s.remove(),600);
+});
+$('#backup').onclick=()=>{
+  const d={};try{Object.keys(localStorage).filter(k=>k.startsWith('th_')).forEach(k=>d[k]=localStorage.getItem(k))}catch{}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='toolhub-backup.json';a.click();
+};
+$('#restore').onchange=async e=>{
+  try{const d=JSON.parse(await e.target.files[0].text());if(!confirm('This may replace your current data. Continue?'))return;
+    Object.entries(d).forEach(([k,v])=>{if(k.startsWith('th_'))localStorage.setItem(k,v)});location.reload()}
+  catch{alert('Invalid backup file')}
+};
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
